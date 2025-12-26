@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Drive Downloader Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f8; margin: 0; padding: 0; display: flex; justify-content: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 900px; margin-top: 40px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); margin-bottom: 40px;}
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 30px; }
+        
+        /* Input Area */
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input[type="text"] { flex-grow: 1; padding: 15px; border: 2px solid #dfe6e9; border-radius: 8px; font-size: 16px; outline: none; }
+        input[type="text"]:focus { border-color: #3498db; }
+        
+        /* Textarea cho List Input */
+        .input-list-area { width: 100%; height: 150px; padding: 15px; border: 2px solid #dfe6e9; border-radius: 8px; font-size: 14px; outline: none; resize: vertical; box-sizing: border-box; font-family: monospace;}
+        .input-list-area:focus { border-color: #3498db; }
+
+        /* Buttons */
+        .btn { padding: 12px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 14px; color: white; white-space: nowrap;}
+        .btn-scan { background-color: #3498db; }
+        .btn-scan:hover { background-color: #2980b9; }
+        .btn-folder { background-color: #8e44ad; }
+        .btn-folder:hover { background-color: #732d91; }
+        .btn-list { background-color: #d35400; } /* Màu cam đậm cho nút List */
+        .btn-list:hover { background-color: #a04000; }
+        
+        .btn-idm { background-color: #27ae60; width: 100%; margin-top: 10px; }
+        .btn-idm-batch { background-color: #27ae60; font-size: 16px; padding: 12px 25px; }
+        .btn-trigger-all { background-color: #e67e22; font-size: 16px; padding: 12px 25px; }
+        .btn-trigger-all:hover { background-color: #d35400; }
+        .btn-dl { background-color: #3498db; padding: 6px 12px; font-size: 13px; border-radius: 4px; color:white; margin-left: 5px; text-decoration: none;}
+
+        /* Status & Logs */
+        .loading { text-align: center; color: #7f8c8d; display: none; margin-top: 20px; font-size: 16px;}
+        .log-item { font-size: 13px; color: #666; margin-bottom: 2px; }
+        .error-msg { color: #e74c3c; text-align: center; margin-top: 10px; font-weight: bold; }
+
+        /* Result Area */
+        #result-area { display: none; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px; }
+        .video-card { background: #fff; border: 1px solid #eee; padding: 10px 15px; border-radius: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .video-title { font-weight: bold; font-size: 15px; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 400px;}
+        .video-meta { font-size: 12px; color: #27ae60; }
+        
+        /* Batch Actions */
+        .batch-actions { background: #e8f6f3; border: 2px solid #27ae60; border-radius: 8px; padding: 20px; text-align: center; margin-bottom: 20px; }
+        .batch-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 15px; }
+        .batch-note { font-size: 12px; color: #666; margin-top: 10px; font-style: italic; }
+        #batch-textarea { opacity: 0; height: 1px; position: absolute; z-index: -1; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚀 Drive Video Downloader Pro</h1>
+    
+    <div style="display:flex; gap:15px; margin-bottom:15px; justify-content:center;">
+        <label style="cursor:pointer"><input type="radio" name="mode" value="single" checked> 🔗 1 Link Lẻ</label>
+        <label style="cursor:pointer"><input type="radio" name="mode" value="list"> 📋 Dán List Link</label>
+        <label style="cursor:pointer"><input type="radio" name="mode" value="folder"> 📂 Quét Folder</label>
+    </div>
+
+    <div id="mode-single" class="input-group">
+        <input type="text" id="linkInput" placeholder="Dán 1 link Video vào đây...">
+        <button id="btnScan" class="btn btn-scan">🔍 QUÉT</button>
+    </div>
+
+    <div id="mode-list" style="display:none; flex-direction:column; gap:10px;">
+        <textarea id="listInput" class="input-list-area" placeholder="Dán danh sách link vào đây.&#10;Ví dụ:&#10;https://drive.google.com/file/d/xxxx1/view&#10;https://drive.google.com/file/d/xxxx2/view"></textarea>
+        <button id="btnScanList" class="btn btn-list">🔍 QUÉT DANH SÁCH</button>
+    </div>
+
+    <div id="mode-folder" class="input-group" style="display:none; flex-direction:column; align-items:center; text-align:center; padding: 20px; border: 2px dashed #ccc; border-radius: 8px;">
+        <p style="margin:0 0 10px 0; color:#555">
+            1. Mở tab chứa Folder Google Drive cần tải.<br>
+            2. Cuộn chuột xuống cuối để hiển thị hết file.<br>
+            3. Quay lại đây và bấm nút bên dưới.
+        </p>
+        <button id="btnScanFolder" class="btn btn-folder">📂 QUÉT TAB DRIVE ĐANG MỞ</button>
+    </div>
+    
+    <div id="loading" class="loading">⏳ Đang xử lý...</div>
+    <div id="scan-log" style="max-height: 100px; overflow-y: auto; text-align: center; margin-top:5px;"></div>
+    <div id="error" class="error-msg"></div>
+
+    <div id="result-area">
+        <div class="batch-actions">
+            <div class="batch-info">
+                ✅ Tìm thấy <strong id="total-videos" style="color:#27ae60; font-size:18px">0</strong> video.
+            </div>
+            <div class="batch-buttons">
+                <button id="btnCopyBatch" class="btn btn-idm-batch">📋 Copy Link IDM</button>
+                <button id="btnDownloadAll" class="btn btn-trigger-all">⬇️ Tải Browser (Auto)</button>
+            </div>
+            <div class="batch-note">* Copy Link IDM: Dùng chức năng "Add batch download from clipboard".</div>
+            <textarea id="batch-textarea"></textarea>
+        </div>
+
+        <h4 style="margin: 20px 0 10px 0; border-bottom: 2px solid #eee; padding-bottom: 5px;">Danh sách chi tiết:</h4>
+        <div id="video-list"></div>
+    </div>
+</div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>

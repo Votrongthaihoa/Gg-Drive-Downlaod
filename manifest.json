@@ -1,0 +1,23 @@
+{
+    "manifest_version": 3,
+    "name": "Google Drive Downloader Pro (Dashboard)",
+    "version": "3.0",
+    "description": "Tải video Drive - Giao diện Dashboard, Hỗ trợ IDM, Tự động đổi tên file",
+    "permissions": [
+      "activeTab", 
+      "scripting", 
+      "clipboardWrite", 
+      "downloads" 
+    ],
+    "host_permissions": [
+      "https://drive.google.com/*", 
+      "https://*.googlevideo.com/*"
+    ],
+    "action": {
+      "default_popup": "popup.html",
+      "default_icon": "icon.png"
+    },
+    "background": {
+      "service_worker": "background.js"
+    }
+  }
